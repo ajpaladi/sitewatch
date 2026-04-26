@@ -1,0 +1,85 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# ---- Pipeline data ----------------------------------------------------------
+# Most data outputs are large or regenerable; ignore by default and whitelist
+# the small artifacts worth sharing (final classifications, sankeys).
+
+# Sentinel imagery crops + change detection diffs (1-2 GB each)
+data/sites/
+data/change/
+
+# FMoW-Sentinel training corpus (~155 GB extracted, ~72 GB tarball)
+data/fmow-sentinel/
+data/fmow-sentinel.tar.gz
+
+# Validation cache (regenerated on first train run)
+data/_validation_cache/
+
+# Intermediate pipeline JSONL/CSVs (regenerable from scrapers)
+data/articles_*.jsonl
+data/google_news_*.jsonl
+data/extracted_sites.jsonl
+data/sentinel_imagery.csv
+data/sites.geojson
+
+# Trained model weights (43-86 MB each; reproducible via training command)
+checkpoints/*.pt
+checkpoints/**/*.pt
+
+# Keep training_log.csv so v3 epoch history is committed
+!checkpoints/**/training_log.csv
+
+# Final classification output (the deliverable, ~16 MB) — explicitly kept
+!data/classifications.csv
+
+# Sankey diagrams + other small figures
+!figs/
+
+# Local data placeholders
+!data/.gitkeep

@@ -1,0 +1,366 @@
+Site-Watch Change Detection: Analysis & Findings
+=================================================
+Date: 2026-04-07
+Author: Andy Paladino
+
+
+1. PROBLEM STATEMENT
+--------------------
+Detect construction and infrastructure changes at global sites using
+freely available Sentinel-2 satellite imagery (10m resolution, revisit
+every 5 days). The pipeline ingests OSINT news articles, extracts site
+locations, geocodes them, fetches satellite imagery, and runs change
+detection to confirm physical ground changes.
+
+
+2. APPROACHES TESTED
+--------------------
+
+A) Prithvi-100M Foundation Model (NASA/IBM)
+   - Masked Autoencoder pretrained on HLS (Harmonized Landsat-Sentinel-2)
+   - 112.6M parameters, 768-dim patch embeddings
+   - Used forward_encoder with mask_ratio=0.0 for full patch embeddings
+   - Compared per-patch cosine distance between monthly image pairs
+   - Custom construction score: top10 * (1 - pct_changed) * contrast
+     to suppress seasonal noise and amplify localized change
+
+   Results:
+   - Patch-level resolution too coarse (14x14 grid = 16x16 pixel patches)
+   - Embeddings encode general scene appearance, not physical change
+   - Heatmaps were noisy and hard to interpret
+   - Lighting, atmospheric, and alignment differences create false signal
+   - The construction score formula helped with scoring (suppressed
+     seasonal false positives at Eppley Airfield from 74% patch change)
+     but the underlying heatmaps remained messy
+   - Noida International Airport (active major construction) scored
+     only 0.07-0.09 despite massive ground changes
+
+   Conclusion: Prithvi-100M is a scene representation model, not a
+   change detection model. It was never designed for pixel-level
+   change identification. The approach is fundamentally limited for
+   this use case.
+
+B) Per-Pixel NDVI/NDBI Index Differencing
+   - NDVI = (NIR - Red) / (NIR + Red) -- vegetation index
+   - NDBI = (SWIR - NIR) / (SWIR + NIR) -- built-up index
+   - Construction signal: NDVI decreases (vegetation cleared) AND
+     NDBI increases (concrete/built-up surface appears)
+   - Full pixel-level resolution at native 10m
+   - No model, no training, no dependencies beyond rasterio
+
+   Results:
+   - Much cleaner heatmaps with actual spatial precision
+   - Can see building footprints, cleared land, new pavement
+   - But month-to-month comparisons still noisy due to:
+     * Seasonal vegetation changes (especially summer->fall)
+     * Cloud shadows in "before" image affecting indices
+     * Atmospheric differences between acquisition dates
+     * Small incremental construction changes lost in noise
+
+   Conclusion: Better than Prithvi for spatial precision, but
+   consecutive monthly comparison introduces too much seasonal
+   and atmospheric noise relative to the construction signal.
+
+
+3. KEY INSIGHT: YEAR-OVER-YEAR SAME-SEASON COMPARISON
+------------------------------------------------------
+The critical realization: month-to-month comparison is the wrong
+temporal strategy for construction detection.
+
+Why:
+- Construction is a slow process (months to years)
+- Monthly deltas are small relative to seasonal/atmospheric noise
+- The strongest signal comes from COMPLETED construction:
+  vegetation/bare ground -> finished building or infrastructure
+
+Better approach: Compare SAME SEASON, different year
+- June 2025 vs June 2026 (or any matching season pair)
+- Eliminates seasonal vegetation differences entirely
+- Eliminates sun angle / lighting differences
+- Any remaining NDVI/NDBI delta is real physical change
+- Maximum temporal gap = maximum construction signal
+- One comparison per site instead of 9-12 monthly pairs
+
+This also changes the upstream pipeline design:
+- Don't need to prioritize "construction starts" in news
+- "Construction completed" articles are a better trigger
+- The before/after signal is strongest when the project is done
+- YoY comparison works even WITHOUT news -- can run on any
+  known site of interest as a monitoring tool
+
+
+4. PIPELINE DESIGN IMPLICATIONS
+---------------------------------
+Current pipeline:
+  scrape news -> extract sites -> geocode -> search imagery
+  -> download monthly -> detect month-to-month changes
+
+Proposed pipeline:
+  scrape news (focus on "completed" / "opened" keywords)
+  -> extract sites -> geocode
+  -> search imagery (same month, prior year + current year)
+  -> download just 2 images per site (before + after)
+  -> detect YoY change (single comparison, maximum signal)
+
+Advantages:
+- Far fewer images to download (2 per site vs 10-12)
+- Single high-confidence comparison vs many noisy ones
+- Seasonal noise eliminated by design
+- Better signal-to-noise ratio for the FMOW detection
+- Simpler scoring -- less need for complex noise suppression
+- Can also run as a monitoring tool on known sites without
+  any news trigger at all
+
+
+5. RESEARCH: ML CHANGE DETECTION MODELS (STATE OF ART 2025-2026)
+------------------------------------------------------------------
+Extensive research was conducted on available models. Key findings:
+
+Nothing works zero-shot for construction on Sentinel-2.
+
+Best options ranked by practicality:
+
+1. NDVI/NDBI differencing (what we built)
+   - Sentinel-2 native, zero-shot, no training
+   - Best for: immediate results, baseline
+
+2. Prithvi-EO-2.0 + OSCD fine-tune
+   - 600M param foundation model, Sentinel-2 native
+   - Fine-tuned on Onera Satellite Change Detection dataset
+   - OSCD is specifically urban change on Sentinel-2 data
+   - Needs lightweight fine-tuning but backbone understands S2
+   - Best ML path for Sentinel-2 construction detection
+
+3. Open-CD framework (ChangeFormer, BIT, TinyCD)
+   - github.com/likyoo/open-cd
+   - Unified toolbox implementing many CD architectures
+   - Pre-trained on LEVIR-CD (VHR RGB, needs adaptation for S2)
+   - Best for: building a proper trained model
+
+4. Clay Foundation Model
+   - Open-source geospatial foundation model
+   - Good embeddings but need to train classifier on top
+
+5. xView2 / SpaceNet 7 challenge models
+   - Building damage / urban growth detection
+   - VHR imagery (0.3-5m), poor Sentinel-2 compatibility
+
+All dedicated CD models (BIT, ChangeFormer, SNUNet, TinyCD) are
+trained on VHR RGB at 0.5m resolution. They require fine-tuning
+to work with Sentinel-2's 10m multi-spectral data.
+
+The OSCD dataset is the most relevant benchmark -- actual Sentinel-2
+urban change detection. Models trained on OSCD are the closest to
+working out-of-box for this use case.
+
+
+6. RECOMMENDATIONS
+-------------------
+Short term:
+- Implement YoY same-season comparison in the index detector
+- Focus news extraction on "completed" / "opened" construction
+- Use NDVI/NDBI as the primary detection method
+
+Medium term:
+- Fine-tune Prithvi-EO-2.0 on OSCD for pixel-level binary
+  change masks (construction yes/no per pixel)
+- Use NDVI/NDBI results as weak labels for training data
+
+Long term:
+- Build a labeled dataset of confirmed construction sites
+  from the pipeline's outputs
+- Train a dedicated Sentinel-2 change detection model
+  using Open-CD framework with Prithvi backbone
+
+
+7. TECHNICAL DETAILS
+--------------------
+Sentinel-2 bands used:
+  B04 (Red, 10m) + B08 (NIR, 10m) -> NDVI
+  B08 (NIR, 10m) + B11 (SWIR, 20m) -> NDBI
+
+Heatmap visualization:
+  - Floor: 0.10 (below = black, no visible change)
+  - Ceiling: 0.40 (above = full hot)
+  - Hot colormap: black -> red -> yellow -> white
+  - Blended 50/50 on satellite RGB for spatial context
+  - Triptych format: BEFORE | HEATMAP | AFTER
+
+Construction score formula (for scoring, not heatmap):
+  hotspot_mean * area_factor * (1 - pct_construction)
+  - Rewards concentrated change
+  - Penalizes widespread change (seasonal)
+
+Tools/Libraries:
+  - rasterio: GeoTIFF I/O
+  - Planetary Computer STAC API: Sentinel-2 imagery search
+  - Pillow: heatmap visualization
+  - No ML dependencies for index approach
+
+
+8. PIVOT: CLASSIFICATION-BASED CHANGE DETECTION (FMoW APPROACH)
+-----------------------------------------------------------------
+Instead of comparing two images for pixel-level change, classify each
+image independently into land-use categories. If the classification
+transitions between timestamps (e.g., "crop_field" -> "construction_site"),
+that IS the change detection.
+
+Why this is better than pixel-level change detection:
+- Semantically richer: you know WHAT changed, not just WHERE pixels differ
+- No co-registration or radiometric normalization needed between images
+- Each image processed independently -- simpler pipeline
+- Seasonal noise doesn't matter because you're classifying land use type,
+  not comparing raw pixel values between dates
+- FMoW categories include exactly the high-interest classes:
+  construction_site, airport, military_facility, port, shipyard, etc.
+
+This is a recognized approach in remote sensing literature. Combined with
+the OSINT news pipeline (which tells us WHERE to look), we are not doing
+blind search -- we're asking "is this known location now classified as a
+construction site / airport / military facility?"
+
+
+9. FMoW-SENTINEL DATASET
+--------------------------
+The Functional Map of the World - Sentinel-2 (fMoW-Sentinel) dataset
+was created by Stanford's Sustainability Lab (NeurIPS 2022, SatMAE paper).
+It contains Sentinel-2 multi-spectral imagery for the same locations and
+timestamps as the original FMoW dataset.
+
+Source: https://purl.stanford.edu/vg497cb6002
+
+Key stats:
+  - 882,779 total labeled images (712K train / 85K val / 85K test)
+  - 62 land-use categories
+  - 96x96 pixel GeoTIFFs, 13 Sentinel-2 bands
+  - ~72 GB total (compressed tarball)
+  - Pre-defined train/val/test splits
+
+Categories relevant to site-watch monitoring:
+  construction_site:      5,159 train /   639 val /   640 test
+  military_facility:     22,892 train / 2,842 val / 2,846 test
+  airport:                3,871 train /   467 val /   458 test
+  port:                   4,056 train /   489 val /   474 test
+  shipyard:               1,368 train /   148 val /   159 test
+  factory_or_powerplant:  7,343 train /   866 val /   880 test
+  runway:                 5,718 train /   684 val /   700 test
+  nuclear_powerplant:       580 train /    75 val /    74 test
+
+Existing models trained on FMoW-Sentinel:
+  - SatMAE (ViT-Large): 63.84% top-1 accuracy on 62 classes
+  - SatMAE++ (ViT-Large): improved over SatMAE baseline
+  These serve as benchmarks to compare our model against.
+
+
+10. OUR MODEL: SENTINEL-2 SCENE CLASSIFIER
+--------------------------------------------
+Rather than using a pre-trained model (SatMAE), we train our own
+classifier on FMoW-Sentinel data. This is the thesis contribution.
+
+Architecture decisions:
+
+A) Backbone: ResNet18
+   - 18-layer convolutional neural network with residual (skip) connections
+   - 11.2M parameters -- small enough to train quickly on Apple Silicon
+   - Well-understood, proven architecture -- good baseline for a thesis
+   - Modification: first conv layer changed from 3 RGB channels to
+     10 Sentinel-2 bands (B2-B8A, B8B, B11, B12; dropping B1, B9, B10)
+
+   Why ResNet18 and not something else:
+   - Fast to train, easy to debug, good baseline
+   - Can compare against ResNet50 (25M params) and EfficientNet-B0
+     to show architecture sensitivity in the paper
+   - The contribution is the APPLICATION (construction monitoring from
+     OSINT + satellite), not inventing a new neural network architecture
+
+B) Input processing:
+   - 10 Sentinel-2 bands (drop B1, B9, B10 which lack useful info)
+   - 96x96 pixel crops (~960m x 960m at 10m resolution)
+   - Per-band normalization using FMoW-Sentinel training statistics
+   - Clamp to mean +/- 2*std, scale to 0-1
+
+C) Training:
+   - Weighted cross-entropy loss (handles class imbalance:
+     22K military vs 5K construction)
+   - AdamW optimizer with cosine annealing LR schedule
+   - 30 epochs, batch size 64
+   - Apple MPS (Metal Performance Shaders) GPU acceleration
+
+D) Potential architectural extensions for novelty:
+   - Siamese/temporal head: compare two timestamps through the same
+     backbone, output a change probability
+   - ViT backbone: argue transformers capture long-range spatial
+     dependencies better for multi-spectral data
+   - Band attention: learnable attention over spectral bands so the
+     model discovers which bands matter most for each category
+   - Multi-scale: process at multiple crop sizes to capture both
+     local detail and surrounding context
+
+E) Evaluation plan:
+   - Compare against SatMAE (63.84%) and SatMAE++ as baselines
+   - Per-class precision/recall (especially construction_site)
+   - Confusion matrix between similar categories
+   - Ablation: how many bands are needed? (10 vs RGB-only vs NDVI+NDBI)
+   - End-to-end pipeline evaluation: does the classifier correctly
+     detect known construction sites when deployed in site-watch?
+
+
+11. UPDATED PIPELINE ARCHITECTURE
+-----------------------------------
+Final proposed pipeline:
+
+  1. SCRAPE: Collect OSINT news articles (Google News, RSS feeds)
+     Focus on "construction completed", "facility opened" keywords
+
+  2. EXTRACT: Claude API extracts site locations from articles
+     (async batching, 10 concurrent requests)
+
+  3. GEOCODE: Convert locations to coordinates + bounding boxes
+
+  4. IMAGERY: Fetch Sentinel-2 imagery for each site
+     - Current timestamp + same month previous year (YoY comparison)
+     - 10 bands (B2-B8A, B8B, B11, B12)
+     - 96x96 crops centered on site coordinates
+
+  5. CLASSIFY: Run our trained FMoW classifier on both timestamps
+     - T1 classification (e.g., "crop_field")
+     - T2 classification (e.g., "construction_site")
+     - Flag label transitions as detected change
+
+  6. VALIDATE (supporting evidence):
+     - NDVI/NDBI index heatmap for pixel-level visual confirmation
+     - Triptych visualization: BEFORE | HEATMAP | AFTER
+
+  The classifier tells us WHAT changed.
+  The index heatmap shows us WHERE on the ground.
+  Together they provide both semantic and physical evidence.
+
+
+12. TECHNICAL IMPLEMENTATION
+------------------------------
+Training pipeline files:
+  site_watch/models/dataset.py    -- FMoW-Sentinel PyTorch data loader
+  site_watch/models/classifier.py -- ResNet18/50/EfficientNet backbone
+  site_watch/models/train.py      -- Training loop with logging
+
+Training command:
+  poetry run python -m site_watch.models.train \
+    --data-root data/fmow-sentinel \
+    --categories construction_site military_facility \
+    --backbone resnet18 \
+    --epochs 30 \
+    --batch-size 64 \
+    --lr 1e-3
+
+Detection pipeline files:
+  site_watch/imagery/index_change_detect.py  -- NDVI/NDBI per-pixel change
+  site_watch/imagery/prithvi_detect.py       -- Prithvi foundation model (deprecated)
+  site_watch/imagery/change_detect.py        -- RGB band math (original)
+
+Dependencies:
+  - PyTorch 2.7 (MPS backend for Apple Silicon)
+  - torchvision (ResNet/EfficientNet backbones)
+  - rasterio (GeoTIFF I/O)
+  - Planetary Computer STAC API (Sentinel-2 search)
+  - Anthropic Claude API (article extraction)
+  - trafilatura (article text fetching)

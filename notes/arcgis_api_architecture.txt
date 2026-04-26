@@ -1,0 +1,219 @@
+ArcGIS API Architecture Plan
+============================
+Date: 2026-04-07
+Status: Planning
+
+
+1. OVERVIEW
+-----------
+Build a FastAPI + DuckDB service that reads customer export parquet
+data from S3 and exposes it as a REST API. Client analysts consume
+it via a custom .pyt Python Toolbox in ArcGIS Pro on Azure VMs.
+
+Architecture:
+  [S3 Bucket (parquet exports)]
+      → [FastAPI + DuckDB on ECS Fargate or Skunkbox]
+          → [ALB or Tailscale]
+              → [.pyt Toolbox in ArcGIS Pro on Azure VMs]
+
+
+2. NETWORK EXPOSURE OPTIONS
+-----------------------------
+Option 1 (ALB - public HTTPS):
+  - Nothing special. Just an API key and the URL.
+  - The .pyt toolbox calls https://your-api.amazonaws.com/api/v1/...
+    with the API key in the header
+  - Works out of the box from any machine with internet access
+  - Simpler to deploy, no client-side setup
+
+Option 2 (Tailscale - private mesh):  *** SELECTED - MOVING FORWARD WITH THIS ***
+  - Tailscale needs to be installed on each of the 3 Azure VMs
+  - The VMs need to be added to your Tailnet (requires admin approval)
+  - May need IT approval from the client to install Tailscale on their VMs
+  - Once installed, the .pyt toolbox calls
+    http://skunkbox.tail7cdba.ts.net:8000/api/v1/...
+  - More secure (no public endpoint), but more setup
+  - No data traverses the public internet
+  - API key still used for multi-tenant scoping, but network-level
+    security handled by Tailscale mesh
+
+
+3. MULTI-TENANT API DESIGN
+----------------------------
+Each customer gets:
+  - Their own API key
+  - Access scoped to only their datasets
+  - Their own rate limits
+
+Config-driven, not hardcoded:
+
+  CUSTOMER_CONFIGS = {
+      "compugen": {
+          "api_key": "...",
+          "datasets": {
+              "russian_orbat": {
+                  "paths": [
+                      "s3://gold-data/compugen/rus_mil_nimbus/swift_titan_v23/backfill/",
+                      "s3://gold-data/compugen/rus_mil_nimbus/swift_titan_v23/incremental/",
+                  ],
+                  "partition_columns": ["date", "country"],
+              },
+              "iranian_orbat": {
+                  "paths": [...],
+                  "partition_columns": ["date", "country"],
+              },
+              "blr_mil": { ... },
+              "iraq_pmf": { ... },
+              "prc_mil": { ... },
+              "prc_influence": { ... },
+              "venezuela_mil": { ... },
+          },
+      },
+      "next_customer": {
+          "api_key": "...",
+          "datasets": {...},
+      },
+  }
+
+Adding a new customer = adding a YAML/JSON config block. No code changes.
+
+
+4. API ENDPOINTS
+-----------------
+Two query patterns, any number of domains. Adding a new data type
+(SIGINT, ELINT, etc.) is just a new domain in the customer YAML.
+
+Discovery:
+  GET /api/v1/datasets                    → list available domains + cohorts for this API key
+  GET /api/v1/{domain}/schema             → field definitions for a domain
+
+Area search (location + time):
+  GET /api/v1/{domain}/area
+    Params:
+      - cohort (required): e.g. rus_mil, iran_mil
+      - start_date (required): ISO date
+      - end_date (required): ISO date
+      - bbox: bounding box (min_lon,min_lat,max_lon,max_lat)
+      - wkt: WKT polygon (alternative to bbox)
+      - limit / offset: pagination
+
+  Examples:
+    GET /api/v1/mobile/area?cohort=rus_mil&start_date=2026-03-01&end_date=2026-04-06&bbox=35.0,55.0,38.0,57.0
+    GET /api/v1/ais/area?cohort=iran_mil&start_date=2026-03-01&end_date=2026-04-06&bbox=50.0,25.0,57.0,28.0
+
+Entity history (entity + time):
+  GET /api/v1/{domain}/entity
+    Params:
+      - cohort (required): e.g. rus_mil, iran_mil
+      - entity_id (required): device ID for mobile, MMSI/IMO for AIS
+      - start_date (required): ISO date
+      - end_date (required): ISO date
+
+  Examples:
+    GET /api/v1/mobile/entity?cohort=rus_mil&entity_id=abc123&start_date=2026-03-01&end_date=2026-04-06
+    GET /api/v1/ais/entity?cohort=iran_mil&mmsi=123456789&start_date=2026-03-01&end_date=2026-04-06
+
+Domains:
+  - mobile: device location data (ADID-based)
+  - ais: vessel tracking data (MMSI/IMO-based)
+  - (future: sigint, elint, etc. -- same two endpoints, new domain)
+
+Authentication: API key in header (X-API-Key)
+Response format: GeoJSON (for direct ArcGIS Pro layer loading)
+
+
+5. TECH STACK
+--------------
+API:
+  - FastAPI (Python async web framework)
+  - DuckDB (embedded SQL engine, reads S3 parquet directly)
+  - S3 parquet with partition pruning (date=YYYY-MM-DD/country=XX)
+  - Pydantic for request/response validation
+
+Deployment:
+  - ECS Fargate (production) or Skunkbox (dev/prototype)
+  - ALB for HTTPS termination + API key validation
+  - Or Tailscale for private mesh networking
+
+Client:
+  - ArcGIS Pro on Azure VMs
+  - .pyt Python Toolbox (custom tool UI)
+    - ORBAT dropdown (select dataset)
+    - Date picker (start/end date)
+    - Area selector (draw bbox on map or enter coordinates)
+  - Calls REST API, receives GeoJSON, loads as feature layer
+
+
+6. DuckDB + S3 QUERY PATTERN
+------------------------------
+DuckDB reads parquet directly from S3 with partition pruning:
+
+  SELECT *
+  FROM read_parquet(
+      's3://gold-data/compugen/rus_mil_nimbus/swift_titan_v23/incremental/date=*/country=*/*.parquet',
+      hive_partitioning=true
+  )
+  WHERE date BETWEEN '2026-03-01' AND '2026-04-06'
+    AND country = 'RU'
+    AND ST_Within(ST_Point(longitude, latitude), ST_MakeEnvelope(bbox))
+  LIMIT 10000
+
+No database to manage. No ETL. DuckDB reads S3 directly and prunes
+partitions for fast queries.
+
+
+7. .PYT TOOLBOX SKELETON
+--------------------------
+The .pyt file is a Python class that ArcGIS Pro loads as a custom tool:
+
+  class Toolbox:
+      def __init__(self):
+          self.label = "ORBAT Query"
+          self.tools = [QueryORBAT]
+
+  class QueryORBAT:
+      def __init__(self):
+          self.label = "Query ORBAT Data"
+
+      def getParameterInfo(self):
+          # Dataset dropdown, date pickers, area selector
+          ...
+
+      def execute(self, parameters, messages):
+          # Call FastAPI endpoint
+          # Parse GeoJSON response
+          # Add as feature layer to current map
+          ...
+
+The .pyt file lives on the Azure VM. Analyst adds it via
+Catalog > Toolboxes > Add Toolbox. Then it appears as a
+geoprocessing tool with the custom UI.
+
+
+8. COMPUGEN DATASETS (as of 2026-04-07)
+-----------------------------------------
+All using swift_titan_v23, delivered via rclone cron jobs:
+
+  Cohort             Source Cohort Name          Delivery
+  ------             ------------------          --------
+  blr_mil            blr_mil_nova                backfill + incremental
+  iran_mil           iran_mil_orion              backfill + incremental
+  iraq_pmf           iraq_pmf_stride             backfill + incremental
+  prc_influence      prc_influence_phoenix       backfill + incremental
+  prc_mil            prc_mil_cosmos              backfill + incremental
+  rus_mil            rus_mil_nimbus              backfill + incremental
+  venezuela_mil      venezuela_mil_radius        backfill + incremental
+
+Backfill period: 2026-03-01 to 2026-04-06
+Incremental: daily at midnight UTC
+
+
+9. NEXT STEPS
+--------------
+  1. Build FastAPI service with DuckDB S3 reader
+  2. Add multi-tenant config (start with Compugen)
+  3. Deploy to Skunkbox for prototyping
+  4. Build .pyt toolbox with basic query UI
+  5. Test end-to-end: toolbox -> API -> S3 -> GeoJSON -> ArcGIS layer
+  6. Move to ECS Fargate + ALB for production
+  7. Add more customers as config blocks

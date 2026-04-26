@@ -1,0 +1,278 @@
+================================================================================
+SITE-WATCH: OSINT Sources for Construction & Infrastructure Monitoring
+================================================================================
+
+Project Purpose: Track new construction projects globally, particularly military
+and strategic infrastructure in areas of interest.
+
+Last Updated: 2026-02-11
+
+================================================================================
+DEFENSE NEWS / MILITARY AFFAIRS
+================================================================================
+
+Militarnyi
+  URL: https://militarnyi.com/en/
+  Focus: Ukraine/Russia military developments
+  Notes: Ukrainian defense journalism, good coverage of Russian military
+
+The War Zone
+  URL: https://www.twz.com/
+  Focus: Global military tech, bases, aviation
+  Notes: Excellent satellite imagery analysis, deep dives on facilities
+
+Naval News
+  URL: https://www.navalnews.com/
+  Focus: Naval infrastructure, shipyards, ports
+  Notes: Tracks port construction, naval base expansions
+
+Defense Blog
+  URL: https://defence-blog.com/
+  Focus: Global military news
+  Notes: Good aggregation of military developments
+
+Army Recognition
+  URL: https://www.armyrecognition.com/
+  Focus: Military equipment and facilities
+  Notes: Covers global defense industry
+
+Janes
+  URL: https://www.janes.com/
+  Focus: Premium defense intelligence
+  Notes: PAID - gold standard for defense intel, expensive but comprehensive
+
+Business Insider (Defense/Military)
+  URL: https://www.businessinsider.com/
+  Focus: Occasional satellite imagery analysis of military sites
+  Notes: Good for high-profile base stories with imagery
+  Example: https://www.businessinsider.com/satellite-images-show-us-nuclear-base-diego-garcia-2026-1
+
+Newsweek (Defense/Military)
+  URL: https://www.newsweek.com/
+  Focus: Military developments, satellite imagery analysis
+  Notes: Covers China military expansion, base construction
+  Example: https://www.newsweek.com/china-artificial-island-military-base-upgrades-revealed-11162696
+
+Reuters Investigations
+  URL: https://www.reuters.com/investigations/
+  Focus: Investigative journalism, satellite imagery
+  Notes: High-quality investigations on covert military sites
+  Example: https://www.reuters.com/investigations/ethiopia-builds-secret-camp-train-sudan-rsf-fighters-sources-say-2026-02-10/
+
+National Interest
+  URL: https://nationalinterest.org/
+  Focus: Defense policy, military developments
+  Notes: Covers Arctic bases, strategic infrastructure
+  Example: https://nationalinterest.org/blog/buzz/russia-quietly-building-new-arctic-military-base-american-land-bw-090325
+
+Interesting Engineering (Military)
+  URL: https://interestingengineering.com/military/
+  Focus: Military technology and facilities
+  Example: https://interestingengineering.com/military/us-navy-trident-missile-facility
+
+Air Data News
+  URL: https://www.airdatanews.com/
+  Focus: Aviation, military bases
+  Example: https://www.airdatanews.com/the-most-secret-military-bases-in-the-world/
+
+Army Technology
+  URL: https://www.army-technology.com/
+  Focus: Military equipment, systems, facilities
+  Notes: Project profiles with technical details
+  Example: https://www.army-technology.com/projects/krasukha-electronic-warfare-ew-system-russia/
+
+================================================================================
+THINK TANKS / SATELLITE ANALYSIS
+================================================================================
+
+38 North
+  URL: https://www.38north.org/
+  Focus: North Korea
+  Notes: EXCELLENT satellite imagery analysis of NK construction, nuclear sites
+  Priority: HIGH for NK monitoring
+
+CSIS (Center for Strategic and International Studies)
+  URL: https://www.csis.org/
+  Focus: China, global strategic issues
+  Notes: Asia Maritime Transparency Initiative tracks South China Sea construction
+
+ASPI (Australian Strategic Policy Institute)
+  URL: https://www.aspi.org.au/
+  Focus: China, Indo-Pacific
+  Notes: Tracks Xinjiang facilities, Chinese military bases, overseas ports
+
+ISW (Institute for the Study of War)
+  URL: https://www.understandingwar.org/
+  Focus: Russia, Iran, conflict zones
+  Notes: Daily campaign assessments, tracks military infrastructure
+
+CNS (Center for Nonproliferation Studies)
+  URL: https://nonproliferation.org/
+  Focus: Nuclear and WMD facilities
+  Notes: Tracks construction of nuclear sites globally
+
+NTI (Nuclear Threat Initiative)
+  URL: https://www.nti.org/
+  Focus: Nuclear security, country profiles
+  Notes: Detailed country-by-country nuclear facility info
+  Example: https://www.nti.org/countries/russia/
+
+Bellingcat
+  URL: https://www.bellingcat.com/
+  Focus: Global OSINT investigations
+  Notes: Methodologies useful, occasional infrastructure investigations
+
+RUSI (Royal United Services Institute)
+  URL: https://www.rusi.org/
+  Focus: UK/European defense analysis
+  Notes: Good Russia coverage
+
+================================================================================
+IMAGERY-FOCUSED ANALYSTS (Twitter/X)
+================================================================================
+
+MT Anderson (@MT_Anderson)
+  Focus: China military construction
+  Notes: Detailed threads on PLA base construction
+
+Brady Africk (@bradyafr)
+  Focus: China overseas bases
+  Notes: Tracks Belt and Road military implications
+
+Decker Eveleth (@daborelli)
+  Focus: Nuclear facilities, missile sites
+  Notes: Detailed satellite analysis
+
+Planet Stories
+  URL: https://www.planet.com/stories/
+  Focus: Satellite imagery case studies
+  Notes: Often covers conflict zones, disasters, construction
+
+Maxar News Bureau
+  URL: https://blog.maxar.com/
+  Focus: High-resolution imagery releases
+  Notes: Often first to release imagery of significant sites
+
+================================================================================
+REGIONAL SOURCES
+================================================================================
+
+RUSSIA / UKRAINE
+-------
+  Militarnyi - https://militarnyi.com/en/
+  Kyiv Post - https://www.kyivpost.com/
+    Notes: Reports on Russian military construction in occupied territories
+    Example: https://www.kyivpost.com/post/69844 (training facility near Melitopol)
+  NV (New Voice of Ukraine) - https://english.nv.ua/
+    Notes: Ukrainian news, covers Russian military base construction
+    Example: https://english.nv.ua/russian-war/russian-forces-build-new-military-base-near-melitopol-partisans-say-50582839.html
+  Ukrinform - https://www.ukrinform.net/
+    Notes: Ukrainian state news agency, English edition
+    Example: https://www.ukrinform.net/rubric-ato/4090060-russians-build-military-base-in-zaporizhzhia-region-to-prepare-reserves-and-train-drone-operators.html
+  United24 Media - https://united24media.com/
+    Notes: Ukrainian media, covers Russian military with satellite imagery
+    Example: https://united24media.com/latest-news/russia-places-first-oreshnik-nuclear-missile-base-near-nato-borders-satellite-images-reveal-15808
+  RBC Ukraine - https://newsukraine.rbc.ua/
+    Notes: Ukrainian news, covers Russia/Belarus military infrastructure
+    Example: https://newsukraine.rbc.ua/news/belarus-prepares-base-for-oreshnik-missile-1770806863.html
+  Euromaidan Press - https://euromaidanpress.com/
+    Notes: Ukrainian, covers Russian military near NATO borders
+    Example: https://euromaidanpress.com/2026/02/02/russia-begins-renovating-soviet-era-garrison-160-km-from-finnish-border-satellite-images-reveal/
+  Meduza - https://meduza.io/en/
+  CIT (Conflict Intelligence Team) - https://citeam.org/
+  Moscow Times - https://www.themoscowtimes.com/
+
+CHINA
+-------
+  ASPI - https://www.aspi.org.au/
+  AMTI (CSIS) - https://amti.csis.org/
+  South China Morning Post - https://www.scmp.com/
+  China Power (CSIS) - https://chinapower.csis.org/
+
+IRAN
+-------
+  Iran International - https://www.iranintl.com/en/
+  Radio Farda - https://www.radiofarda.com/
+  ISW Iran coverage - https://www.understandingwar.org/
+
+NORTH KOREA
+-------
+  38 North - https://www.38north.org/
+  NK News - https://www.nknews.org/
+  NK Pro - https://www.nknews.org/pro/ (paid)
+
+MIDDLE EAST
+-------
+  Al-Monitor - https://www.al-monitor.com/
+  Intelligence Online - https://www.intelligenceonline.com/
+  Middle East Eye - https://www.middleeasteye.net/
+  Palestine Chronicle - https://www.palestinechronicle.com/
+    Notes: Covers Israeli military base construction in Gaza
+    Example: https://www.palestinechronicle.com/israeli-forces-kill-two-in-gaza-as-satellite-images-reveal-new-military-bases/
+
+INDIA / SOUTH ASIA
+-------
+  Times of India (Defense) - https://timesofindia.indiatimes.com/defence/
+    Notes: Covers regional military developments, satellite imagery analysis
+    Example: https://timesofindia.indiatimes.com/defence/international/patriot-missiles-stratotankers-c-17s-satellite-photos-reveal-massive-us-military-build-up-near-iran/articleshow/128191977.cms
+
+EUROPE (Non-Ukraine)
+-------
+  TVP World (Poland) - https://tvpworld.com/
+    Notes: Polish state media, covers Russian buildup near NATO
+    Example: https://tvpworld.com/87363473/russia-building-new-military-garrison-near-finnish-border-satellite-images-show
+
+AFRICA
+-------
+  (See Reuters Investigations for Ethiopia/Sudan coverage)
+  Notes: Underserved region - look for local sources
+
+================================================================================
+PROCUREMENT / CONTRACT SOURCES
+================================================================================
+
+Russia
+  zakupki.gov.ru - Russian government procurement portal
+  Notes: Construction contracts often reveal planned military facilities
+
+China
+  Provincial government announcements
+  Notes: Infrastructure projects announced at local level
+
+United States
+  SAM.gov - https://sam.gov/
+  Notes: Overseas base contracts, construction tenders
+
+================================================================================
+TELEGRAM CHANNELS (To Research)
+================================================================================
+
+TODO: Identify Telegram channels focused on:
+  - Military construction updates
+  - Infrastructure development
+  - Defense industry news
+  - Regional military watchers
+
+================================================================================
+FORUMS / COMMUNITIES
+================================================================================
+
+Reddit
+  r/CredibleDefense - https://www.reddit.com/r/CredibleDefense/
+  r/LessCredibleDefence - https://www.reddit.com/r/LessCredibleDefence/
+  Notes: Good for leads, links to primary sources
+
+Twitter/X Lists
+  TODO: Build curated lists of OSINT analysts
+
+================================================================================
+NOTES / IDEAS
+================================================================================
+
+- Consider setting up RSS feeds for key sources
+- Many think tanks have email newsletters - subscribe
+- Telegram channels may have faster reporting than websites
+- Government procurement databases are underutilized - contracts precede construction
+- OpenStreetMap edit history can reveal new structures being mapped
+
+================================================================================
